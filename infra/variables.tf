@@ -41,7 +41,7 @@ variable "report_timezone" {
 
 variable "auth_callback_path" {
   type    = string
-  default = "/auth/callback"   # change to match your app
+  default = "/auth/callback" # change to match your app
 }
 
 variable "auth_logout_path" {

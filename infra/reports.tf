@@ -51,48 +51,6 @@ resource "aws_sns_topic_subscription" "teacher" {
   endpoint  = var.teacher_email
 }
 
-data "aws_iam_policy_document" "report_topic" {
-  statement {
-    actions   = ["sns:Publish"]
-    resources = [aws_sns_topic.report_ready.arn]
-
-    principals {
-      type        = "Service"
-      identifiers = ["s3.amazonaws.com"]
-    }
-
-    condition {
-      test     = "ArnLike"
-      variable = "aws:SourceArn"
-      values   = [aws_s3_bucket.reports.arn]
-    }
-
-    condition {
-      test     = "StringEquals"
-      variable = "aws:SourceAccount"
-      values   = [local.account_id]
-    }
-  }
-}
-
-resource "aws_sns_topic_policy" "report_ready" {
-  arn    = aws_sns_topic.report_ready.arn
-  policy = data.aws_iam_policy_document.report_topic.json
-}
-
-resource "aws_s3_bucket_notification" "report_created" {
-  bucket = aws_s3_bucket.reports.id
-
-  topic {
-    topic_arn     = aws_sns_topic.report_ready.arn
-    events        = ["s3:ObjectCreated:*"]
-    filter_prefix = "weekly/"
-    filter_suffix = ".csv"
-  }
-
-  depends_on = [aws_sns_topic_policy.report_ready]
-}
-
 # --- EventBridge Scheduler: weekly trigger for the same Lambda ---
 data "aws_iam_policy_document" "scheduler_trust" {
   statement {

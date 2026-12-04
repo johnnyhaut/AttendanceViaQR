@@ -15,7 +15,9 @@ from typing import Any
 
 import boto3
 from botocore.exceptions import ClientError
+from botocore.config import Config
 
+REPORT_TOPIC_ARN = os.environ.get("REPORT_TOPIC_ARN", "")
 
 LOGGER = logging.getLogger()
 LOGGER.setLevel(os.getenv("LOG_LEVEL", "INFO"))
@@ -26,8 +28,8 @@ QR_SIGNING_SECRET = os.environ["QR_SIGNING_SECRET"].encode("utf-8")
 
 DYNAMODB = boto3.resource("dynamodb")
 TABLE = DYNAMODB.Table(TABLE_NAME)
-S3 = boto3.client("s3")
-
+S3 = boto3.client("s3", config=Config(signature_version="s3v4"))
+SNS = boto3.client("sns")
 
 class ApiError(Exception):
     def __init__(self, status: int, message: str) -> None:
@@ -361,7 +363,30 @@ def _check_in(event: dict[str, Any]) -> dict[str, Any]:
             "studentName": student_name,
         }
     }
-
+    
+def _notify_report_ready(key: str, records: list[dict[str, Any]]) -> None:
+    if not REPORT_TOPIC_ARN:
+        return
+    sessions = {item.get("session_id") for item in records}
+    students = {item.get("student_id") for item in records}
+    url = S3.generate_presigned_url(
+        "get_object",
+        Params={"Bucket": REPORT_BUCKET, "Key": key},
+        ExpiresIn=60 * 60 * 24 * 7,
+    )
+    message = (
+        "Your weekly attendance report is ready.\n\n"
+        f"Check-ins: {len(records)}\n"
+        f"Sessions: {len(sessions)}\n"
+        f"Unique students: {len(students)}\n\n"
+        f"Download the CSV (this link works for a limited time):\n{url}\n\n"
+        f"Stored at: s3://{REPORT_BUCKET}/{key}"
+    )
+    SNS.publish(
+        TopicArn=REPORT_TOPIC_ARN,
+        Subject="Weekly attendance report is ready",
+        Message=message,
+    )
 
 def _scheduled_report() -> dict[str, Any]:
     result = TABLE.scan(
@@ -403,6 +428,7 @@ def _scheduled_report() -> dict[str, Any]:
         ServerSideEncryption="AES256",
     )
     LOGGER.info("Generated report %s with %d records", key, len(records))
+    _notify_report_ready(key, records)
     return {"reportKey": key, "recordCount": len(records)}
 
 
