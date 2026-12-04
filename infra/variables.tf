@@ -38,3 +38,13 @@ variable "report_timezone" {
   type    = string
   default = "America/New_York"
 }
+
+variable "auth_callback_path" {
+  type    = string
+  default = "/auth/callback"   # change to match your app
+}
+
+variable "auth_logout_path" {
+  type    = string
+  default = "/"
+}

@@ -28,11 +28,11 @@ jobs:
       - name: Build static site
         run: npm run build   # needs `output: "export"` in next.config.ts -> writes ./out
         env:
-          # These names are placeholders: use whatever your src/ code actually reads.
           NEXT_PUBLIC_API_URL: ${{ vars.API_URL }}
-          NEXT_PUBLIC_COGNITO_USER_POOL_ID: ${{ vars.COGNITO_USER_POOL_ID }}
+          NEXT_PUBLIC_COGNITO_DOMAIN: ${{ vars.COGNITO_DOMAIN }}
           NEXT_PUBLIC_COGNITO_CLIENT_ID: ${{ vars.COGNITO_CLIENT_ID }}
-          NEXT_PUBLIC_AWS_REGION: us-east-1
+          NEXT_PUBLIC_COGNITO_REDIRECT_URI: ${{ vars.COGNITO_REDIRECT_URI }}
+          NEXT_PUBLIC_COGNITO_LOGOUT_URI: ${{ vars.COGNITO_LOGOUT_URI }}
 
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4

@@ -29,8 +29,12 @@ resource "aws_cognito_user_group" "students" {
   user_pool_id = aws_cognito_user_pool.main.id
 }
 
-# Public SPA client: no secret. Add a user pool domain + OAuth settings
-# here only if you decide to use the Cognito Hosted UI.
+resource "aws_cognito_user_pool_domain" "main" {
+  domain       = "${local.name}-${local.account_id}"
+  user_pool_id = aws_cognito_user_pool.main.id
+}
+
+
 resource "aws_cognito_user_pool_client" "web" {
   name            = "${local.name}-web"
   user_pool_id    = aws_cognito_user_pool.main.id
@@ -43,4 +47,19 @@ resource "aws_cognito_user_pool_client" "web" {
   ]
 
   prevent_user_existence_errors = "ENABLED"
+
+  supported_identity_providers         = ["COGNITO"]
+  allowed_oauth_flows_user_pool_client = true
+  allowed_oauth_flows                  = ["code"]
+  allowed_oauth_scopes                 = ["openid", "email", "profile"]
+
+  callback_urls = [
+    "https://${aws_cloudfront_distribution.site.domain_name}${var.auth_callback_path}",
+    "http://localhost:3000${var.auth_callback_path}",
+  ]
+
+  logout_urls = [
+    "https://${aws_cloudfront_distribution.site.domain_name}${var.auth_logout_path}",
+    "http://localhost:3000${var.auth_logout_path}",
+  ]
 }

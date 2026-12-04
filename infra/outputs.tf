@@ -33,3 +33,15 @@ output "site_bucket" {
 output "cloudfront_distribution_id" {
   value = aws_cloudfront_distribution.site.id
 }
+
+output "cognito_domain_url" {
+  value = "https://${aws_cognito_user_pool_domain.main.domain}.auth.${var.region}.amazoncognito.com"
+}
+
+output "cognito_redirect_uri" {
+  value = "https://${aws_cloudfront_distribution.site.domain_name}${var.auth_callback_path}"
+}
+
+output "cognito_logout_uri" {
+  value = "https://${aws_cloudfront_distribution.site.domain_name}${var.auth_logout_path}"
+}
