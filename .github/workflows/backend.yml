@@ -38,7 +38,7 @@ jobs:
           TAG=$(git rev-parse --short HEAD)
           IMAGE="${{ vars.ECR_REPOSITORY }}:${TAG}"
           # --provenance/--sbom=false: Lambda rejects the attestation manifests Docker adds by default
-          docker build --platform linux/amd64 --provenance=false --sbom=false -t "${IMAGE}" backend
+          docker build --platform linux/amd64 --provenance=false --sbom=false -t "${IMAGE}" backend/api
           docker push "${IMAGE}"
           echo "image=${IMAGE}" >> "$GITHUB_OUTPUT"
 
