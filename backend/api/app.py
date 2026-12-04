@@ -72,6 +72,17 @@ def _subject(event: dict[str, Any]) -> str:
         raise ApiError(401, "Authentication is required.")
     return str(subject)
 
+def _groups(event: dict[str, Any]) -> set[str]:
+    # API Gateway HTTP APIs pass array claims as a string like "[teachers]" or "[a b]"
+    raw = _claims(event).get("cognito:groups", "")
+    if isinstance(raw, list):
+        return {str(group) for group in raw}
+    return {group for group in str(raw).strip("[]").replace(",", " ").split() if group}
+
+
+def _require_teacher(event: dict[str, Any]) -> None:
+    if "teachers" not in _groups(event):
+        raise ApiError(403, "This action is only available to teachers.")
 
 def _now_iso() -> str:
     return datetime.now(UTC).isoformat().replace("+00:00", "Z")
@@ -124,6 +135,7 @@ def _course_for_owner(owner_sub: str, course_id: str) -> dict[str, Any]:
 
 
 def _list_classes(event: dict[str, Any]) -> dict[str, Any]:
+    _require_teacher(event)
     owner_sub = _subject(event)
     result = TABLE.query(
         KeyConditionExpression="PK = :pk AND begins_with(SK, :prefix)",
@@ -145,6 +157,7 @@ def _list_classes(event: dict[str, Any]) -> dict[str, Any]:
 
 
 def _create_class(event: dict[str, Any]) -> dict[str, Any]:
+    _require_teacher(event)
     owner_sub = _subject(event)
     body = _body(event)
     code = str(body.get("code", "")).strip()[:24]
@@ -181,6 +194,7 @@ def _create_class(event: dict[str, Any]) -> dict[str, Any]:
 
 
 def _create_session(event: dict[str, Any], course_id: str) -> dict[str, Any]:
+    _require_teacher(event)
     owner_sub = _subject(event)
     course = _course_for_owner(owner_sub, course_id)
     body = _body(event)
@@ -224,6 +238,7 @@ def _create_session(event: dict[str, Any], course_id: str) -> dict[str, Any]:
 
 
 def _list_sessions(event: dict[str, Any], course_id: str) -> dict[str, Any]:
+    _require_teacher(event)
     owner_sub = _subject(event)
     _course_for_owner(owner_sub, course_id)
     result = TABLE.query(
@@ -270,6 +285,7 @@ def _session(course_id: str, session_id: str) -> dict[str, Any]:
 
 
 def _attendance(event: dict[str, Any], session_id: str) -> dict[str, Any]:
+    _require_teacher(event)
     owner_sub = _subject(event)
     course_id = (event.get("queryStringParameters") or {}).get("courseId")
     if not course_id:
@@ -402,7 +418,7 @@ def _route(event: dict[str, Any]) -> dict[str, Any]:
         return _response(200, {"status": "ok", "service": "presently-api"})
     if method == "GET" and path == "/me":
         claims = _claims(event)
-        return _response(200, {"sub": _subject(event), "email": claims.get("email")})
+        return _response(200, {"sub": _subject(event), "email": claims.get("email"), "groups":sorted(_groups(event))},)
     if method == "GET" and path == "/classes":
         return _response(200, _list_classes(event))
     if method == "POST" and path == "/classes":
