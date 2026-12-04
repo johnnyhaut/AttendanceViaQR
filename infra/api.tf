@@ -32,8 +32,13 @@ data "aws_iam_policy_document" "lambda_access" {
   }
 
   statement {
-    actions   = ["s3:PutObject"]
+    actions   = ["s3:PutObject", "s3:GetObject"]
     resources = ["${aws_s3_bucket.reports.arn}/*"]
+  }
+
+  statement {
+    actions   = ["sns:Publish"]
+    resources = [aws_sns_topic.report_ready.arn]
   }
 }
 
@@ -63,6 +68,7 @@ resource "aws_lambda_function" "api" {
       REPORT_BUCKET     = aws_s3_bucket.reports.bucket
       QR_SIGNING_SECRET = random_password.qr_secret.result
       LOG_LEVEL         = "INFO"
+      REPORT_TOPIC_ARN  = aws_sns_topic.report_ready.arn
     }
   }
 

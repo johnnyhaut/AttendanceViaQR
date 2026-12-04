@@ -1,13 +1,17 @@
 # AttendanceViaQR
 This is the Final Project in CS1660 that can be used to create a temporary QR code for attendance that will summarize records and automatically sent notification on a desired timeline. 
 
+## Members
+John Haut   |  (jjh128@pitt.edu) <br>
+Aidan Liddy |  (liddy_@pitt.edu)
 
 ## Architecture 
 
-A diagram of the system. Insert an image exported from any diagram tool. 
+### Normal Teacher Student Check-In
+![Check-In Architecture Image](/static/images/check-in.png)
 
-Walk through ONE request end to end, numbered: what the user does, which service receives it, what it calls next, where data is written, what comes back. 
+### Scheduled Report at predetermined Time
+![Report Architecture Image](/static/images/report.png)
 
-[Your answer] 
-
-![alt text](/static/images/image.png)
+# Repository Link 
+https://github.com/johnnyhaut/AttendanceViaQR
